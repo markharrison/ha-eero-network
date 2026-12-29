@@ -4,6 +4,9 @@ Displays devices on Home Network
 
 Uses <https://github.com/EnricoFlammini/Dashboard_EERO/> to push network to HA.
 
+![Eero network panel](images/screenshot1.jpg)
+
+
 ## Display Panel 
 
 Add `eero-network` folder from repo to `www` 
