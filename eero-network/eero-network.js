@@ -42,7 +42,7 @@ class EeroNetworkPanel extends HTMLElement {
                 <ha-menu-button></ha-menu-button>
                 <h1 style="margin: 0 16px; font-size: 20px; font-weight: 400;">Network</h1>
             </header>
-            <div style="padding: 24px 24px 0;">
+            <div style="padding: 12px 24px 0;">
                 <input class="device-filter" type="search" placeholder="Filter devices by name"
                     aria-label="Filter devices by name" autocomplete="off" style="
                     width: 100%;
@@ -57,7 +57,7 @@ class EeroNetworkPanel extends HTMLElement {
                 ">
             </div>
             <div class="network-content" style="
-                padding: 24px;
+                padding: 12px 24px 24px;
                 font-family: Arial, sans-serif;
                 color: var(--primary-text-color);
             ">

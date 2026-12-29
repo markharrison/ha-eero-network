@@ -87,6 +87,8 @@ function buildClient(entity, hass, device) {
         connection: connectionType(entity, attributes),
         ip: attributes.ip || attributes.ip_address || attributes.host_ip || "",
         mac: attributes.mac || attributes.mac_address || "",
+        lastSeen: attributes.last_seen_connected || "",
+        band: /^(none|null|unknown)?$/i.test(String(attributes.band ?? "").trim()) ? "" : String(attributes.band).trim(),
     };
 }
 
@@ -144,17 +146,33 @@ function renderNetworkInfo(entities, hass, device) {
     `;
 }
 
-function renderConnection(connection) {
+function renderConnection(connection, band) {
     const icon = connection === "Wi-Fi" ? "mdi:wifi" :
         connection === "Wired" ? "mdi:ethernet-cable" : "";
     if (!icon) {
         return escapeHtml(connection || "-");
     }
-    return `<ha-icon class="eero-connection-icon" icon="${icon}" role="img" aria-label="${connection}" title="${connection}"></ha-icon>`;
+    const label = connection === "Wi-Fi" && band ? `${connection} ${band}` : connection;
+    const bandLabel = connection === "Wi-Fi" && band ?
+        `<span class="eero-band" aria-hidden="true">${escapeHtml(String(band).replace(/\s*GHz$/i, "G"))}</span>` : "";
+    return `<ha-icon class="eero-connection-icon" icon="${icon}" role="img" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"></ha-icon>${bandLabel}`;
+}
+
+function formatLastSeen(value) {
+    const date = new Date(value);
+    if (!value || Number.isNaN(date.getTime())) {
+        return "";
+    }
+    const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    if (date.toDateString() === new Date().toDateString()) {
+        return time;
+    }
+    return `${time}\u00A0\u00A0${date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
 function renderClients(clients) {
     const showIp = clients.some((client) => client.ip);
+    const showLastSeen = clients.some((client) => client.status !== STATUS.home && client.lastSeen);
     const onlineCount = clients.filter((client) => client.status === STATUS.home).length;
 
     return `
@@ -168,6 +186,7 @@ function renderClients(clients) {
                         <th scope="col"></th>
                         ${showIp ? '<th scope="col">IP address</th>' : ""}
                         <th scope="col">MAC address</th>
+                        ${showLastSeen ? '<th scope="col">Last seen</th>' : ""}
                     </tr>
                 </thead>
                 <tbody>
@@ -175,9 +194,11 @@ function renderClients(clients) {
                         <tr data-name="${escapeHtml(client.name.toLowerCase())}">
                             <td>${escapeHtml(client.name)}</td>
                             <td title="${escapeHtml(client.status.label)}">${client.status.icon}</td>
-                            <td>${renderConnection(client.connection)}</td>
+                            <td>${renderConnection(client.connection, client.band)}</td>
                             ${showIp ? `<td>${escapeHtml(client.ip || " ")}</td>` : ""}
                             <td class="mono">${escapeHtml(client.mac || " ")}</td>
+                            ${showLastSeen ? `<td>${client.status === STATUS.home ? "" :
+                                escapeHtml(formatLastSeen(client.lastSeen))}</td>` : ""}
                         </tr>
                     `).join("")}
                 </tbody>
@@ -231,6 +252,12 @@ export async function renderEeroNetworkContent(hass) {
                 white-space: nowrap;
             }
             .eero-clients .mono { font-family: monospace; }
+            .eero-band {
+                margin-inline-start: 2px;
+                font-size: 9px;
+                color: var(--secondary-text-color);
+                vertical-align: middle;
+            }
             .eero-connection-icon {
                 --mdc-icon-size: 20px;
                 display: inline-block;
